@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db import SessionLocal
 from app.models import Job, Tenant
+from app.worker import process_job
 
 app = FastAPI()
 
@@ -82,7 +83,8 @@ def create_job(
     except IntegrityError:
         db.rollback()  # this also gives the credit back
         return replay(find_job(db, tenant_id, idempotency_key), payload, response)
-
+    
+    process_job.delay(str(job.id)) 
     return job_to_dict(job)
 
 
